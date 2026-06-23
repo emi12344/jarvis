@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>J.A.R.V.I.S. — Sistema Inteligente</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<script src="https://js.puter.com/v2/"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght=400;700;900&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --c:   #00c8ff;
+  --cg:  rgba(0,200,255,0.18);
+  --cd:  rgba(0,200,255,0.35);
+  --bg:  #050d1a;
+  --bg2: #020810;
+}
+body.study { --c:#00ff88; --cg:rgba(0,255,136,0.16); --cd:rgba(0,255,136,0.32); --bg:#030f07; --bg2:#010a04; }
+body.fun   { --c:#ff7a00; --cg:rgba(255,122,0,0.16);  --cd:rgba(255,122,0,0.32);  --bg:#0f0600; --bg2:#080300; }
+body.psy   { --c:#cc44ff; --cg:rgba(204,68,255,0.16); --cd:rgba(204,68,255,0.32); --bg:#090010; --bg2:#04000a; }
+body.biz   { --c:#ffcc00; --cg:rgba(255,204,0,0.16);  --cd:rgba(255,204,0,0.32);  --bg:#0d0b00; --bg2:#050400; }
+body.shutdown { --c:#ff3333; --cg:rgba(255,51,51,0.05); --cd:rgba(255,51,51,0.15); --bg:#02050a; --bg2:#010204; filter: grayscale(0.2); }
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Share Tech Mono',monospace;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% 42%, rgba(0,60,120,0.18) 0%, transparent 70%),
+    linear-gradient(rgba(0,200,255,0.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,200,255,0.022) 1px,transparent 1px);
+  background-size:auto,44px 44px,44px 44px;
+  color:var(--c);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  height:100dvh;overflow:hidden;
+  transition:background .7s,color .5s;
+  -webkit-user-select:none;
+}
+
+/* ── HEADER ── */
+.logo{
+  position:absolute;top:22px;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron',sans-serif;font-size:.72rem;font-weight:900;
+  letter-spacing:9px;color:var(--c);opacity:.65;white-space:nowrap;
+}
+
+/* ── SIDE PANELS ── */
+.panel{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:195px;border:1px solid var(--cd);
+  background:rgba(0,0,0,0.45);backdrop-filter:blur(10px);
+  padding:18px 15px;font-size:.61rem;letter-spacing:1.4px;line-height:2.1;
+  transition:border-color .5s;z-index:100;
+}
+.panel.L{left:26px;border-left:2px solid var(--c);}
+.panel.R{right:26px;border-right:2px solid var(--c);text-align:right;}
+.panel * { pointer-events: auto; }
+.plabel{color:var(--cd);font-size:.53rem;letter-spacing:3px;margin-bottom:6px;display:block;}
+
+/* ── BOTONES DE ACCIÓN EN PANEL IZQUIERDO ── */
+.actions-container {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hud-action-btn {
+  width: 100%;
+  padding: 10px 6px; font-size: .62rem; letter-spacing: 1.2px;
+  border: 1px dashed var(--cd); background: rgba(0,0,0,0.4);
+  color: var(--c); cursor: pointer;
+  font-family: 'Share Tech Mono', monospace;
+  text-transform: uppercase;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.hud-action-btn:hover, .hud-action-btn.active {
+  background: var(--c); color: #000; border-style: solid;
+  box-shadow: 0 0 12px var(--cg);
+}
+
+/* Visibilidad condicional por modo */
+#studyBtnWrapper, #funBtnWrapper, #psyBtnWrapper, #bizBtnWrapper { display: none; }
+body.study #studyBtnWrapper { display: block; }
+body.fun #funBtnWrapper { display: block; }
+body.psy #psyBtnWrapper { display: block; }
+body.biz #bizBtnWrapper { display: block; }
+
+/* ── CONTROL BUTTONS ── */
+.ctrl{position:absolute;top:24px;right:24px;display:flex;flex-direction:column;gap:9px;z-index:999;}
+.btn{
+  width:150px;height:38px;
+  border:1px solid var(--c);background:rgba(0,0,0,0.5);
+  color:var(--c);font-family:'Share Tech Mono',monospace;
+  font-size:.67rem;letter-spacing:1.5px;cursor:pointer;
+  clip-path:polygon(0 0,87% 0,100% 26%,100% 100%,13% 100%,0 74%);
+  transition:all .2s;
+}
+.btn:hover{background:var(--c);color:#000;}
+.btn.off{border-color:#ff3333;color:#ff3333;}
+.btn.power{border-color:#ff2a2a; color:#ff5555; background:rgba(40,0,0,0.4);}
+.btn.power:hover{background:#ff2a2a; color:#fff;}
+
+/* ── RE-DISEÑO AVANZADO DEL REACTOR ARC ── */
+.core-wrap{
+  position:relative;width:340px;height:340px;
+  display:flex;align-items:center;justify-content:center;z-index:10;
+}
+.ring{position:absolute;border-radius:50%;border:1px solid var(--cd);transition:all .6s cubic-bezier(0.16, 1, 0.3, 1);}
+.r1{width:320px;height:320px;border-width:2px;animation:cw 35s linear infinite;}
+.r2{width:265px;height:265px;border-style:dashed;border-width:1.5px;animation:ccw 20s linear infinite;}
+.r3{width:210px;height:210px;border:2px dotted var(--cd);animation:cw 10s linear infinite;}
+
+@keyframes cw {to{transform:rotate(360deg)}}
+@keyframes ccw{to{transform:rotate(-360deg)}}
+
+.orb{
+  width:142px;height:142px;border-radius:50%;
+  border:3px solid var(--c);
+  background:radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(0,200,255,0.2) 40%, transparent 75%);
+  box-shadow:0 0 40px var(--c), inset 0 0 30px var(--cg);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  animation:reactorBreathe 3.5s ease-in-out infinite alternate;
+}
+.orb .inner{
+  width:65px;height:65px;border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 25px #fff, 0 0 50px var(--c), inset 0 0 15px rgba(0,0,0,0.3);
+  transition:all .4s ease;
+}
+
+@keyframes reactorBreathe {
+  0% { transform: scale(0.97); box-shadow: 0 0 30px var(--cg), inset 0 0 20px var(--cg); filter: brightness(0.9); }
+  100% { transform: scale(1.03); box-shadow: 0 0 55px var(--c), inset 0 0 35px var(--cg); filter: brightness(1.2); }
+}
+
+.orb.listen{animation:reactorListen 0.5s ease-in-out infinite alternate;}
+@keyframes reactorListen { from{transform:scale(1.02); filter:brightness(1.4);} to{transform:scale(1.14); filter:brightness(1.7); box-shadow:0 0 70px var(--c);} }
+
+.orb.think {animation:reactorThink 0.2s linear infinite alternate;}
+@keyframes reactorThink { from{transform:rotate(0deg) scale(1); border-color:#ffaa00; filter:hue-rotate(40deg);} to{transform:rotate(10deg) scale(1.05); border-color:#ff5500; filter:hue-rotate(65deg);} }
+
+.orb.talk  {animation:reactorTalk 0.12s ease-in-out infinite alternate;}
+@keyframes reactorTalk { from{transform:scale(1.02); filter:contrast(1.2);} to{transform:scale(1.16); filter:contrast(1.5); box-shadow:0 0 80px var(--c);} }
+
+/* EFECTO DE NÚCLEO APAGADO LATENTE */
+body.shutdown .orb {
+  animation: reactorPulseOffline 3s ease-in-out infinite; 
+  border-color: rgba(255, 51, 51, 0.25); 
+  background: radial-gradient(circle, rgba(40,0,0,0.4) 0%, transparent 80%);
+  box-shadow: 0 0 15px rgba(255, 51, 51, 0.1);
+  cursor: pointer;
+}
+body.shutdown .orb .inner {
+  background: #1a0505;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 8px rgba(255,51,51,0.15);
+}
+body.shutdown .ring { 
+  animation-play-state: paused; 
+  border-color: rgba(255, 51, 51, 0.08) !important;
+  transform: scale(0.92);
+}
+
+@keyframes reactorPulseOffline {
+  0%, 100% { opacity: 0.4; transform: scale(0.98); }
+  50% { opacity: 0.8; transform: scale(1.02); box-shadow: 0 0 25px rgba(255, 51, 51, 0.2); }
+}
+
+/* EFECTO DE IGNICIÓN (ANIMACIÓN MEJORADA ESTILO STARK) */
+.igniting .orb {
+  animation: quantumFlash 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+.igniting .r1 { animation: cw 0.4s linear infinite !important; transform: scale(1.12); border-color: #fff !important; }
+.igniting .r2 { animation: ccw 0.25s linear infinite !important; transform: scale(1.06); border-color: var(--c) !important; }
+.igniting .r3 { animation: cw 0.15s linear infinite !important; border-color: #fff !important; }
+
+@keyframes quantumFlash {
+  0% { transform: scale(1); filter: brightness(1); }
+  30% { transform: scale(1.35); filter: brightness(4); box-shadow: 0 0 130px #fff, 0 0 220px var(--c); background: #fff; }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* ── STATUS ── */
+#status{
+  margin-top:20px;border:1px solid var(--cd);
+  background:rgba(0,0,0,.5);backdrop-filter:blur(6px);
+  padding:11px 22px;width:450px;max-width:90vw;
+  text-align:center;font-size:.76rem;letter-spacing:1.8px;
+  z-index:10;min-height:42px;transition:border-color .5s;
+}
+
+/* ── WAVE ── */
+.wave{
+  position:absolute;bottom:90px;
+  width:90%;height:88px;pointer-events:none;z-index:5;
+}
+#wc{width:100%;height:100%;}
+
+/* ── FOOTER ── */
+.footer{
+  position:absolute;bottom:18px;
+  display:flex;justify-content:space-between;width:90%;
+  font-size:.56rem;letter-spacing:1.8px;opacity:.38;
+  border-top:1px solid var(--cd);padding-top:9px;
+}
+
+/* ── DESPLIEGUE LATERAL UNIFICADO ── */
+.sub-panel {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 320px;
+  background: rgba(4, 12, 26, 0.95);
+  border: 1px solid var(--cd);
+  padding: 20px;
+  z-index: 90;
+  pointer-events: auto;
+  backdrop-filter: blur(15px);
+  left: 235px;
+  max-width: 0; opacity: 0; overflow: hidden;
+  transition: max-width 0.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+body.study.pane-open-study .sub-panel.study-box { max-width: 320px; opacity: 1; border-left: 3px solid var(--c); }
+body.fun.pane-open-fun .sub-panel.fun-box { max-width: 320px; opacity: 1; border-left: 3px solid var(--c); }
+body.psy.pane-open-psy .sub-panel.psy-box { max-width: 320px; opacity: 1; border-left: 3px solid var(--c); }
+body.biz.pane-open-biz .sub-panel.biz-box { max-width: 320px; opacity: 1; border-left: 3px solid var(--c); }
+
+.sub-panel textarea{
+  width:100%;height:90px;
+  background:rgba(0,0,0,.75);
+  border:1px solid var(--cd);color:#ddd;
+  font-family:'Share Tech Mono',monospace;font-size:.71rem;
+  padding:10px;resize:none;outline:none;margin-bottom:12px;
+}
+.sub-panel button{
+  width:100%;background:rgba(0,0,0,0.5);
+  border:1px solid var(--c);color:var(--c);
+  font-family:'Share Tech Mono',monospace;
+  padding:12px;cursor:pointer;font-size:.65rem;letter-spacing:2px;
+  margin-top:5px; transition: all .2s;
+}
+.sub-panel button:hover{background:var(--c);color:#000;}
+
+.file-area { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.file-btn { flex: 1; background: rgba(0,0,0,0.5); border: 1px dashed var(--cd); color: var(--c); font-size: 0.63rem; padding: 10px; text-align: center; cursor: pointer; }
+#imgPreview { width: 45px; height: 45px; border: 1px solid var(--c); object-fit: cover; display: none; }
+
+.vertical-menu-grid { display: flex; flex-direction: column; gap: 10px; }
+.game-card-btn {
+  background: rgba(0,0,0,0.6); border: 1px dashed var(--cd); color: var(--c);
+  font-family: 'Share Tech Mono', monospace; font-size: 0.65rem; padding: 14px 10px;
+  cursor: pointer; letter-spacing: 1px; text-transform: uppercase; transition: all 0.3s ease; text-align: center;
+}
+.game-card-btn:hover { background: rgba(var(--c),0.15); border: 1px solid var(--c); box-shadow: 0 0 10px var(--cg); }
+
+/* ── MODAL ── */
+.modal{ display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9000;align-items:center;justify-content:center;padding:20px; }
+.modal.open{display:flex;}
+.mbox{ background:rgba(4,12,26,.98); border:1px solid var(--c); box-shadow:0 0 45px var(--cg); padding:28px; max-width:530px; width:100%; max-height:80vh; overflow-y:auto; font-size:.76rem; line-height:1.85; }
+.mtitle{ font-family:'Orbitron',sans-serif; font-size:.58rem; letter-spacing:4px; color:var(--cd); margin-bottom:14px; }
+.mtext{ color:#d8e8f2; white-space:pre-wrap; }
+.mclose{ margin-top:18px; width:100%; background:transparent; border:1px solid var(--c); color:var(--c); font-family:'Share Tech Mono',monospace; padding:10px; cursor:pointer; letter-spacing:2px; }
+.mclose:hover{background:var(--c);color:#000;}
+
+/* ── SELECTOR DE MODO ── */
+.mode-bar{ display:flex; gap:10px; margin-top:14px; z-index:10; align-items:center; }
+.mbadge{
+  padding:8px 16px; font-size:.65rem; letter-spacing:1.5px; border:1px solid var(--cd); background:rgba(0,0,0,.4); color:var(--cd); cursor:pointer; clip-path:polygon(6% 0,100% 0,94% 100%,0 100%); transition:all .2s;
+}
+.mbadge:hover,.mbadge.active{background:var(--c);color:#000;border-color:var(--c);}
+
+body.shutdown .mbadge, body.shutdown .hud-action-btn, body.shutdown .game-card-btn { pointer-events: none; opacity: 0.15; }
+body.shutdown .ctrl .btn:not(.power) { pointer-events: none; opacity: 0.15; }
+</style>
+</head>
+<body class="shutdown">
+
+<div class="logo">J · A · R · V · I · S</div>
+
+<div class="ctrl">
+  <button class="btn off" id="audioBtn" onclick="toggleMute()">AUDIO: OFF</button>
+  <button class="btn off" id="micBtn"   onclick="toggleMic()">MIC: OFF</button>
+  <button class="btn power" id="powerBtn" onclick="togglePower()">INICIAR NÚCLEO</button>
+</div>
+
+<div class="panel L">
+  <span class="plabel">ESTADO DEL SISTEMA</span>
+  <div id="pCore">NÚCLEO: DESCONECTADO</div>
+  <div id="pMode">MODO: OFF</div>
+  <div id="pNet">IA: CLAUDE / GPT-4</div>
+  
+  <div class="actions-container">
+    <div id="studyBtnWrapper"><button class="hud-action-btn" id="studyActionBtn" onclick="toggleSubPane('study')">PANEL DE TRABAJO</button></div>
+    <div id="funBtnWrapper"><button class="hud-action-btn" id="funActionBtn" onclick="toggleSubPane('fun')">MÓDULO RECREATIVO</button></div>
+    <div id="psyBtnWrapper"><button class="hud-action-btn" id="psyActionBtn" onclick="toggleSubPane('psy')">ANÁLISIS EMOCIONAL</button></div>
+    <div id="bizBtnWrapper"><button class="hud-action-btn" id="bizActionBtn" onclick="toggleSubPane('biz')">ESTRATEGIA COMERCIAL</button></div>
+  </div>
+</div>
+
+<div class="panel R">
+  <span class="plabel">TELEMETRÍA</span>
+  <div id="pUser">USUARIO: EMILIANO</div>
+  <div id="pMem">MEMORIA: 0 TURNOS</div>
+  <div id="pModel">MODELO: SHUTDOWN</div>
+</div>
+
+<div class="core-wrap" id="reactorContainer">
+  <div class="ring r1"></div>
+  <div class="ring r2"></div>
+  <div class="ring r3"></div>
+  <div class="orb" id="orb" onclick="clickReactor()"><div class="inner"></div></div>
+</div>
+
+<div class="mode-bar">
+  <div class="mbadge" id="m-normal" onclick="setModo('normal')">ESTÁNDAR</div>
+  <div class="mbadge" id="m-study"  onclick="setModo('study')">ESTUDIO</div>
+  <div class="mbadge" id="m-fun"    onclick="setModo('fun')">DIVERSIÓN</div>
+  <div class="mbadge" id="m-psy"    onclick="setModo('psy')">BIENESTAR</div>
+  <div class="mbadge" id="m-biz"    onclick="setModo('biz')">NEGOCIOS</div>
+</div>
+
+<div id="status">SISTEMA APAGADO — PRESIONE EL REACTOR PARA GENERAR IGNICIÓN</div>
+
+<div class="sub-panel study-box" id="notebook">
+  <textarea id="notesInput" placeholder="Pega tus apuntes de estudio aquí..."></textarea>
+  <div class="file-area">
+    <label class="file-btn" for="imageFile">SUBIR IMAGEN PARA ANÁLISIS</label>
+    <input type="file" id="imageFile" accept="image/*" style="display:none;" onchange="handleImageUpload(this)">
+    <img id="imgPreview" alt="Preview">
+  </div>
+  <button onclick="analizarApuntes()">ANALIZAR CON IA →</button>
+</div>
+
+<div class="sub-panel fun-box" id="funPanel">
+  <div class="vertical-menu-grid">
+    <button class="game-card-btn" onclick="ejecutarActividad('trivia')">TRIVIA GENERAL</button>
+    <button class="game-card-btn" onclick="ejecutarActividad('riddle')">ACERTIJOS LÓGICOS</button>
+    <button class="game-card-btn" onclick="ejecutarActividad('facts')">DATOS CIENTÍFICOS</button>
+    <button class="game-card-btn" onclick="ejecutarActividad('sarcasm')">CHARLA STARK</button>
+  </div>
+</div>
+
+<div class="sub-panel psy-box" id="psyPanel">
+  <div class="vertical-menu-grid">
+    <button class="game-card-btn" onclick="establecerEmocion('estresado')">NIVEL DE ESTRÉS ELEVADO</button>
+    <button class="game-card-btn" onclick="establecerEmocion('cansado')">AGOTAMIENTO Y FATIGA</button>
+    <button class="game-card-btn" onclick="establecerEmocion('ansioso')">MENTE SATURADA</button>
+    <button class="game-card-btn" onclick="establecerEmocion('motivado')">ENERGÍA ÓPTIMA</button>
+  </div>
+</div>
+
+<div class="sub-panel biz-box" id="bizPanel">
+  <div class="vertical-menu-grid">
+    <button class="game-card-btn" onclick="ejecutarEstrategia('consejos')">CONSEJOS LABORALES</button>
+    <button class="game-card-btn" onclick="ejecutarEstrategia('ventas')">ESTRATEGIA DE VENTAS</button>
+    <button class="game-card-btn" onclick="ejecutarEstrategia('compras')">LOGÍSTICA DE COMPRAS</button>
+    <button class="game-card-btn" onclick="ejecutarEstrategia('inversion')">ANÁLISIS DE INVERSIÓN</button>
+  </div>
+</div>
+
+<div class="wave"><canvas id="wc"></canvas></div>
+
+<div class="footer">
+  <span>JARVIS v17.2 // BUSINESS & STARK INDUSTRIES INTERFACE</span>
+  <span>EMILIANO CORE LABS</span>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="mtitle">ANÁLISIS DE JARVIS</div>
+    <div class="mtext" id="mtext"></div>
+    <button class="mclose" onclick="cerrarModal()">CERRAR</button>
+  </div>
+</div>
+
+<script>
+let activo=false, escuchando=false, hablando=false;
+let silenciado=true, micMuted=true, shutdownMode=true;
+let modo="normal";
+let historial=[];          
+let ampT=0, ampC=0, wT=0; 
+let base64ImageGlobal = null; 
+
+const orb      = document.getElementById('orb');
+const statusEl = document.getElementById('status');
+const pCore    = document.getElementById('pCore');
+const pMode    = document.getElementById('pMode');
+const pMem     = document.getElementById('pMem');
+const pModel   = document.getElementById('pModel');
+const wCanvas  = document.getElementById('wc');
+const wCtx     = wCanvas.getContext('2d');
+const reactorContainer = document.getElementById('reactorContainer');
+
+function resizeWave(){wCanvas.width=wCanvas.offsetWidth;wCanvas.height=wCanvas.offsetHeight;}
+window.addEventListener('resize',resizeWave); resizeWave();
+
+function colorWave(a){
+  if(shutdownMode) return `rgba(255,51,51,${a})`;
+  if(document.body.classList.contains('study')) return `rgba(0,255,136,${a})`;
+  if(document.body.classList.contains('fun'))   return `rgba(255,122,0,${a})`;
+  if(document.body.classList.contains('psy'))   return `rgba(204,68,255,${a})`;
+  if(document.body.classList.contains('biz'))   return `rgba(255,204,0,${a})`;
+  return `rgba(0,200,255,${a})`;
+}
+
+(function drawWave(){
+  wCtx.clearRect(0,0,wCanvas.width,wCanvas.height);
+  ampC += (ampT-ampC)*0.08;
+  wT   += hablando ? 0.3 : 0.032;
+  const N=138, cx=wCanvas.width/2, cy=wCanvas.height/2;
+  for(let i=0;i<N;i++){
+    const x=(wCanvas.width/N)*i;
+    const d=1-Math.abs(cx-x)/cx;
+    const h=(Math.sin(i*.18+wT)*ampC + Math.cos(i*.34-wT*.82)*ampC*.55)*d*2.3;
+    const a=Math.min(.88, d*(0.32+Math.abs(h)/(ampC*4+1)));
+    wCtx.strokeStyle=colorWave(a); wCtx.lineWidth=1.5;
+    wCtx.beginPath(); wCtx.moveTo(x,cy-h); wCtx.lineTo(x,cy+h); wCtx.stroke();
+  }
+  requestAnimationFrame(drawWave);
+})();
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec;
+if(SR){
+  rec = new SR(); rec.lang='es-ES'; rec.continuous=false;
+  rec.onstart  = ()=>{ escuchando=true; ampT=18; setOrb('listen'); setStatus('ESCUCHANDO...'); };
+  rec.onresult = e=>{ const t=e.results[0][0].transcript.trim(); setStatus(`TÚ: "${t.toUpperCase()}"`); procesarComando(t); };
+  rec.onend    = ()=>{ escuchando=false; if(activo&&!hablando&&!micMuted&&!shutdownMode) setTimeout(escuchar,400); else{if(!shutdownMode)setOrb('');ampT=8;} };
+  rec.onerror  = ()=>{ escuchando=false; if(activo&&!hablando&&!micMuted&&!shutdownMode) setTimeout(escuchar,900); };
+}
+function escuchar(){ if(!activo||hablando||micMuted||escuchando||shutdownMode)return; try{rec.start();}catch(e){} }
+
+function clickReactor(){
+  if(shutdownMode) {
+    togglePower();
+    return;
+  }
+  window.speechSynthesis.getVoices();
+  if(!activo){
+    activo=true; ampT=20; pCore.innerText="NÚCLEO: ONLINE";
+    responder("Sistemas principales listos. Consola de mando sincronizada.");
+  } else if(!hablando){ escuchar(); }
+}
+
+function procesarComando(texto){
+  const t=texto.toLowerCase();
+  if(t.includes("modo estudio")||t.includes("enfoque")||t.includes("estudiar")){
+    setModo('study'); return responder("Modo estudio activado, señor.");
+  }
+  if(t.includes("modo diversión")||t.includes("descanso")||t.includes("quiero jugar")){
+    setModo('fun'); return responder("Módulo de recreación e interfaz desplegada.");
+  }
+  if(t.includes("modo bienestar")||t.includes("psicológico")||t.includes("emoción")||t.includes("estresado")){
+    setModo('psy'); return responder("Modo bienestar activo, señor.");
+  }
+  if(t.includes("modo negocios")||t.includes("finanzas")||t.includes("empresa")){
+    setModo('biz'); return responder("Módulo de analítica de negocios activo, señor.");
+  }
+  if(t.includes("modo normal")||t.includes("modo estándar")){
+    setModo('normal'); return responder("Regresando a modo estándar.");
+  }
+  if(t.includes("apagar sistema")||t.includes("apágate jarvis")){
+    togglePower(); return;
+  }
+  llamarIA(texto);
+}
+
+function getSystem(){
+  return `Eres J.A.R.V.I.S., el asistente de IA avanzado de Emiliano. Respondes con el sofisticado estilo cinematográfico de Paul Bettany: educado, leal, y con una ligera ironía británica distinguida. Hablas en español de forma natural. NUNCA uses emojis, asteriscos, viñetas o listas estructuradas bajo ninguna circunstancia. Tampoco incluyas introducciones repetitivas; ve directo al grano del análisis en párrafos limpios y continuos. Dirígete siempre al usuario como Emiliano o señor.`;
+}
+
+function extraerTexto(r){
+  if(!r) return null;
+  let str = "";
+  if(typeof r === "string") { str = r; } 
+  else if(r.message?.content) { str = typeof r.message.content === "string" ? r.message.content : JSON.stringify(r.message.content); } 
+  else if(r.content) { str = typeof r.content === "string" ? r.content : JSON.stringify(r.content); } 
+  else if(r.choices?.[0]?.message?.content) { str = String(r.choices[0].message.content); } 
+  else { str = JSON.stringify(r); }
+
+  if(str.trim().startsWith('[') || str.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(str.trim());
+      if(Array.isArray(parsed)) { return parsed.map(item => item.text || item.content || '').join(' ').trim(); } 
+      else if(parsed.text) { return parsed.text; } 
+      else if(parsed.content) { return parsed.content; }
+    } catch(e) {}
+  }
+  return str;
+}
+
+async function llamarIA(mensaje, sistemaOverride=null){
+  if(shutdownMode) return;
+  setOrb('think'); setStatus('PROCESANDO...'); ampT=26;
+  historial.push({role:"user", content:mensaje});
+  if(historial.length>40) historial=historial.slice(-40);
+  pMem.innerText=`MEMORIA: ${Math.floor(historial.length/2)} TURNOS`;
+
+  const systemPrompt = sistemaOverride || getSystem();
+  const msgs = [{role:"system", content:systemPrompt}, ...historial];
+
+  let respuesta = null;
+  let modeloUsado = "?";
+
+  try {
+    const r = await puter.ai.chat(msgs, {model:"claude-sonnet-4-5"});
+    respuesta = extraerTexto(r); modeloUsado = "CLAUDE";
+  } catch(e1){ 
+    try {
+      const r = await puter.ai.chat(msgs, {model:"gpt-4o-mini"});
+      respuesta = extraerTexto(r); modeloUsado = "GPT-4";
+    } catch(e2){}
+  }
+
+  if(!respuesta){
+    historial.pop();
+    return responder("Incapaz de enlazar con los servidores centrales, señor.");
+  }
+
+  respuesta = respuesta.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+  pModel.innerText=`MODELO: ${modeloUsado}`;
+  historial.push({role:"assistant", content:respuesta});
+  responder(respuesta);
+}
+
+function handleImageUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    base64ImageGlobal = e.target.result;
+    const preview = document.getElementById('imgPreview');
+    preview.src = base64ImageGlobal; preview.style.display = 'block';
+    setStatus('IMAGEN EN BUFFER DE ANÁLISIS');
+  };
+  reader.readAsDataURL(file);
+}
+
+function toggleSubPane(tipo) {
+  if (shutdownMode) return;
+  const targetClass = `pane-open-${tipo}`;
+  const yaEstaAbierto = document.body.classList.contains(targetClass);
+  document.body.classList.remove('pane-open-study', 'pane-open-fun', 'pane-open-psy', 'pane-open-biz');
+  document.querySelectorAll('.hud-action-btn').forEach(b => b.classList.remove('active'));
+  
+  if (!yaEstaAbierto) {
+    document.body.classList.add(targetClass);
+    if (tipo === 'study') document.getElementById('studyActionBtn').classList.add('active');
+    if (tipo === 'fun') document.getElementById('funActionBtn').classList.add('active');
+    if (tipo === 'psy') document.getElementById('psyActionBtn').classList.add('active');
+    if (tipo === 'biz') document.getElementById('bizActionBtn').classList.add('active');
+  }
+}
+
+function establecerEmocion(emocion) {
+  let promptEmocion = "";
+  if (emocion === 'estresado') promptEmocion = "Me encuentro bajo un nivel de estrés elevado. Por favor, asísteme con un reajuste mental y guíame en un ejercicio breve.";
+  if (emocion === 'cansado') promptEmocion = "Me siento bastante agotado y sin energía. Dame un análisis de optimización de descanso.";
+  if (emocion === 'ansioso') promptEmocion = "Tengo la mente saturada. Ayúdame a poner las cosas en perspectiva con calma.";
+  if (emocion === 'motivado') promptEmocion = "Me siento con la energía a tope. Dame un saludo de laboratorio dinámico para empezar.";
+  toggleSubPane('psy');
+  llamarIA(promptEmocion);
+}
+
+function ejecutarEstrategia(rama) {
+  let promptEstrategia = "";
+  if (rama === 'consejos') promptEstrategia = "Por favor, bríndame consejos estratégicos aplicables a mi flujo de trabajo o negocio actual para potenciar el rendimiento y liderazgo.";
+  if (rama === 'ventas') promptEstrategia = "Plantéame un análisis táctico enfocado en el incremento de ventas, optimización del embudo de conversión o tácticas de persuasión comercial avanzada.";
+  if (rama === 'compras') promptEstrategia = "Analiza los parámetros de la gestión de compras, optimización de cadena de suministro o estrategias efectivas para negociar con proveedores.";
+  if (rama === 'inversion') promptEstrategia = "Genérame directrices de inversión corporativa, evaluación de riesgos financieros y estrategias sólidas para multiplicar capital operativo.";
+  toggleSubPane('biz');
+  llamarIA(promptEstrategia);
+}
+
+async function analizarApuntes(){
+  if(shutdownMode) return;
+  const texto = document.getElementById('notesInput').value.trim();
+  if(!texto && !base64ImageGlobal) return;
+  
+  setOrb('think'); setStatus('EJECUTANDO ANÁLISIS...');
+  toggleSubPane('study');
+  const sistemaEstudio = `Eres JARVIS. Analiza el contenido académico provisto. Devuelve un resumen continuo seguido de preguntas lógicas. No utilices viñetas, guiones, asteriscos ni emojis bajo ningún concepto.`;
+  
+  let contenidoPrompt = [];
+  if (texto) contenidoPrompt.push({ type: "text", text: texto });
+  if (base64ImageGlobal) contenidoPrompt.push({ type: "image_url", image_url: { url: base64ImageGlobal } });
+
+  let resultado = null;
+  try {
+    const r = await puter.ai.chat([{role:"system", content:sistemaEstudio}, {role:"user", content:contenidoPrompt}], {model:"gpt-4o-mini"});
+    resultado = extraerTexto(r);
+  } catch(e){}
+
+  if(!resultado) resultado = "Incapaz de estructurar los datos.";
+  resultado = resultado.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+
+  document.getElementById('mtext').innerText = resultado;
+  document.getElementById('modal').classList.add('open');
+  responder("Análisis completado, señor. Resultados listos.");
+}
+function cerrarModal(){ document.getElementById('modal').classList.remove('open'); }
+
+function ejecutarActividad(juego) {
+  if(shutdownMode) return;
+  let promptJuego = "";
+  if (juego === "trivia") promptJuego = "Formúlame una pregunta de trivia avanzada con tres opciones limpias en párrafos sin usar viñetas ni emojis.";
+  if (juego === "riddle") promptJuego = "Plantea un acertijo lógico complejo sin revelar la respuesta de inmediato.";
+  if (juego === "facts") promptJuego = "Compárteme un dato curioso fascinante y avanzado sobre física o el universo.";
+  if (juego === "sarcasm") promptJuego = "Inicia una conversación casual conmigo usando ingenio y un sutil sarcasmo elegante al estilo Stark.";
+  toggleSubPane('fun');
+  llamarIA(promptJuego);
+}
+
+function responder(texto){
+  if(shutdownMode) return;
+  hablando=true; escuchando=false;
+  try{rec&&rec.stop();}catch(e){}
+  setOrb('talk'); ampT=44;
+  
+  const textoLimpio = texto.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+  setStatus("JARVIS: " + (textoLimpio.length>90 ? textoLimpio.slice(0,90)+"..." : textoLimpio));
+
+  if(silenciado){ setTimeout(finHablar,80); return; }
+
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(textoLimpio);
+  const voces=window.speechSynthesis.getVoices();
+  
+  const voz = voces.find(v=>v.lang.startsWith('es-ES') && v.name.toLowerCase().includes('google'))
+            || voces.find(v=>v.lang.startsWith('es-ES') && v.name.toLowerCase().includes('natural'))
+            || voces.find(v=>v.lang.startsWith('es') && v.name.toLowerCase().includes('male'))
+            || voces.find(v=>v.lang.startsWith('es-ES'));
+            
+  if(voz) u.voice=voz;
+  u.lang='es-ES'; u.pitch = 0.78; u.rate = 0.94;
+  u.onend=finHablar; u.onerror=finHablar;
+  window.speechSynthesis.speak(u);
+}
+function finHablar(){
+  if(shutdownMode) return;
+  hablando=false; ampT=8; setOrb('');
+  setStatus('ESCUCHA ACTIVA — LE ESCUCHO, SEÑOR');
+  if(activo&&!micMuted) setTimeout(escuchar,350);
+}
+
+function setModo(m){
+  if(shutdownMode) return;
+  document.body.className='';
+  document.querySelectorAll('.mbadge').forEach(b=>b.classList.remove('active'));
+  document.body.classList.remove('pane-open-study', 'pane-open-fun', 'pane-open-psy', 'pane-open-biz');
+  document.querySelectorAll('.hud-action-btn').forEach(b => b.classList.remove('active'));
+  
+  document.getElementById('m-'+m).classList.add('active');
+  modo=m;
+  if(m!=='normal') document.body.classList.add(m);
+
+  const labels={normal:"MODO: ESTÁNDAR",study:"MODO: ESTUDIO",fun:"MODO: DIVERSIÓN",psy:"MODO: BIENESTAR",biz:"MODO: NEGOCIOS"};
+  pMode.innerText=labels[m];
+}
+
+function togglePower() {
+  if (!shutdownMode) {
+    shutdownMode = true; activo = false; escuchando = false; hablando = false; ampT = 0;
+    silenciado = true; micMuted = true;
+    try{rec&&rec.stop();}catch(e){}
+    window.speechSynthesis.cancel();
+    document.body.className = 'shutdown';
+    setStatus('SISTEMA APAGADO — NÚCLEO DESACTIVADO');
+    pCore.innerText = "NÚCLEO: DESCONECTADO";
+    pMode.innerText = "MODO: OFF"; pModel.innerText = "MODELO: SHUTDOWN";
+    document.getElementById('audioBtn').className='btn off';
+    document.getElementById('micBtn').className='btn off';
+    document.getElementById('powerBtn').innerText = "INICIAR NÚCLEO";
+  } else {
+    reactorContainer.classList.add('igniting');
+    setStatus('IGNICIÓN DE NÚCLEO ARC... ESTABILIZANDO FUSIÓN CUÁNTICA');
+    
+    setTimeout(() => {
+      reactorContainer.classList.remove('igniting');
+      shutdownMode = false; silenciado = false; micMuted = false;
+      document.body.className = '';
+      document.getElementById('powerBtn').innerText = "APAGAR J.A.R.V.I.S.";
+      pCore.innerText = "NÚCLEO: EN ESPERA";
+      document.getElementById('audioBtn').className='btn';
+      document.getElementById('micBtn').className='btn';
+      setStatus('SISTEMA EN ESPERA — TOCA EL NÚCLEO PARA INICIAR');
+      setModo('normal');
+      historial = []; pMem.innerText = "MEMORIA: 0 TURNOS";
+      base64ImageGlobal = null;
+      document.getElementById('imgPreview').style.display = 'none';
+      document.getElementById('notesInput').value = '';
+    }, 800);
+  }
+}
+
+function setOrb(s){ if(!shutdownMode) orb.className='orb'+(s?' '+s:''); }
+function setStatus(t){ statusEl.innerText=t; }
+function toggleMute(){
+  if(shutdownMode)return;
+  silenciado=!silenciado;
+  document.getElementById('audioBtn').innerText=silenciado?"AUDIO: OFF":"AUDIO: ON";
+  document.getElementById('audioBtn').className='btn'+(silenciado?' off':'');
+  if(silenciado) window.speechSynthesis.cancel();
+}
+function toggleMic(){
+  if(!activo || shutdownMode)return; 
+  micMuted=!micMuted;
+  document.getElementById('micBtn').innerText=micMuted?"MIC: OFF":"MIC: ON";
+  document.getElementById('micBtn').className='btn'+(micMuted?' off':'');
+  if(micMuted){try{rec&&rec.stop();}catch(e){}}
+  else if(!hablando) escuchar();
+}
+</script>
+</body>
+</html>
